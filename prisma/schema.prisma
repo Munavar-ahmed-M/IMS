@@ -1,0 +1,365 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Business {
+  id            BigInt             @id @default(autoincrement())
+  name          text               @notNull
+  phone         text?
+  email         text?
+  gstin         text?
+  address       text?
+  state         text?
+  logoUrl       text?              @map("logo_url")
+  plan          text               @default("free")
+  isActive      Boolean            @default(true) @map("is_active")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  
+  settings      BusinessSetting?
+  users         User[]
+  auditLogs     AuditLog[]
+  categories    Category[]
+  units         Unit[]
+  taxRates      TaxRate[]
+  products      Product[]
+  batches       ProductBatch[]
+  parties       Party[]
+  documents     Document[]
+  documentItems DocumentItem[]
+  payments      Payment[]
+  stockMovs     StockMovement[]
+  stockLevels   StockLevel[]
+  docSequences  DocumentSequence[]
+
+  @@map("businesses")
+}
+
+model BusinessSetting {
+  businessId         BigInt   @id @map("business_id")
+  currencyCode       text     @default("INR") @map("currency_code")
+  decimalPlaces      Int      @default(2) @map("decimal_places")
+  timezone           text     @default("Asia/Kolkata")
+  gstEnabled         Boolean  @default(false) @map("gst_enabled")
+  allowNegativeStock Boolean  @default(true) @map("allow_negative_stock")
+  trackBatches       Boolean  @default(false) @map("track_batches")
+  roundOffTotal      Boolean  @default(true) @map("round_off_total")
+  lowStockAlerts     Boolean  @default(true) @map("low_stock_alerts")
+  invoiceTerms       text?    @map("invoice_terms")
+
+  business           Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("business_settings")
+}
+
+model User {
+  id            BigInt    @id @default(autoincrement())
+  businessId    BigInt    @map("business_id")
+  name          text      @notNull
+  email         text      @unique @notNull
+  phone         text?
+  passwordHash  text      @map("password_hash")
+  role          text      @notNull // owner, manager, cashier, stock_keeper
+  isActive      Boolean   @default(true) @map("is_active")
+  lastLoginAt   DateTime? @map("last_login_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  auditLogs     AuditLog[]
+  documents     Document[]
+  payments      Payment[]
+  stockMovs     StockMovement[]
+
+  @@index([businessId], map: "idx_users_business")
+  @@map("users")
+}
+
+model AuditLog {
+  id           BigInt    @id @default(autoincrement())
+  businessId   BigInt    @map("business_id")
+  userId       BigInt?   @map("user_id")
+  action       text      @notNull
+  entityType   text      @map("entity_type") @notNull
+  entityId     BigInt?   @map("entity_id")
+  oldValues    Json?     @map("old_values")
+  newValues    Json?     @map("new_values")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, entityType, entityId], map: "idx_audit_entity")
+  @@map("audit_logs")
+}
+
+model Category {
+  id           BigInt     @id @default(autoincrement())
+  businessId   BigInt     @map("business_id")
+  name         text       @notNull
+  parentId     BigInt?    @map("parent_id")
+
+  business     Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  parent       Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  subcategories Category[] @relation("CategoryHierarchy")
+  products     Product[]
+
+  @@unique([businessId, name])
+  @@map("categories")
+}
+
+model Unit {
+  id           BigInt    @id @default(autoincrement())
+  businessId   BigInt    @map("business_id")
+  name         text      @notNull
+  symbol       text      @notNull
+  allowDecimal Boolean   @default(false) @map("allow_decimal")
+
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products     Product[]
+
+  @@unique([businessId, symbol])
+  @@map("units")
+}
+
+model TaxRate {
+  id           BigInt    @id @default(autoincrement())
+  businessId   BigInt    @map("business_id")
+  name         text      @notNull
+  ratePct      Decimal   @db.Decimal(5, 2) @map("rate_pct")
+  isActive     Boolean   @default(true) @map("is_active")
+
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products     Product[]
+
+  @@unique([businessId, name])
+  @@map("tax_rates")
+}
+
+model Product {
+  id               BigInt         @id @default(autoincrement())
+  businessId       BigInt         @map("business_id")
+  itemType         text           @default("product") @map("item_type")
+  name             text           @notNull
+  sku              text           @notNull
+  barcode          text?
+  categoryId       BigInt?        @map("category_id")
+  unitId           BigInt         @map("unit_id")
+  hsnCode          text?          @map("hsn_code")
+  taxRateId        BigInt?        @map("tax_rate_id")
+  salePrice        Decimal        @default(0) @db.Decimal(12, 2) @map("sale_price")
+  mrp              Decimal?       @db.Decimal(12, 2)
+  costPrice        Decimal        @default(0) @db.Decimal(12, 2) @map("cost_price")
+  priceIncludesTax Boolean        @default(false) @map("price_includes_tax")
+  reorderLevel     Decimal        @default(0) @db.Decimal(12, 3) @map("reorder_level")
+  trackStock       Boolean        @default(true) @map("track_stock")
+  isActive         Boolean        @default(true) @map("is_active")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  business         Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category         Category?      @relation(fields: [categoryId], references: [id])
+  unit             Unit           @relation(fields: [unitId], references: [id])
+  taxRate          TaxRate?       @relation(fields: [taxRateId], references: [id])
+  batches          ProductBatch[]
+  documentItems    DocumentItem[]
+  stockMovs        StockMovement[]
+
+  @@unique([businessId, sku])
+  @@index([businessId, name], map: "idx_products_name")
+  @@map("products")
+}
+
+model ProductBatch {
+  id          BigInt    @id @default(autoincrement())
+  businessId  BigInt    @map("business_id")
+  productId   BigInt    @map("product_id")
+  batchNo     text      @map("batch_no")
+  mfgDate     DateTime? @db.Date @map("mfg_date")
+  expiryDate  DateTime? @db.Date @map("expiry_date")
+  costPrice   Decimal?  @db.Decimal(12, 2) @map("cost_price")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  docItems    DocumentItem[]
+  stockMovs   StockMovement[]
+
+  @@unique([businessId, productId, batchNo])
+  @@index([businessId, expiryDate], map: "idx_batches_expiry")
+  @@map("product_batches")
+}
+
+model Party {
+  id              BigInt    @id @default(autoincrement())
+  businessId      BigInt    @map("business_id")
+  name            text      @notNull
+  partyType       text      @default("customer") @map("party_type")
+  phone           text?
+  email           text?
+  gstin           text?
+  billingAddress  text?     @map("billing_address")
+  shippingAddress text?     @map("shipping_address")
+  state           text?
+  openingBalance  Decimal   @default(0) @db.Decimal(12, 2) @map("opening_balance")
+  creditLimit     Decimal?  @db.Decimal(12, 2) @map("credit_limit")
+  notes           text?
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  business        Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  documents       Document[]
+  payments        Payment[]
+
+  @@index([businessId, name], map: "idx_parties_name")
+  @@index([businessId, phone], map: "idx_parties_phone")
+  @@map("parties")
+}
+
+model DocumentSequence {
+  businessId BigInt   @map("business_id")
+  docType    text     @map("doc_type")
+  prefix     text     @default("")
+  nextNumber BigInt   @default(1) @map("next_number")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([businessId, docType])
+  @@map("document_sequences")
+}
+
+model Document {
+  id                BigInt         @id @default(autoincrement())
+  businessId        BigInt         @map("business_id")
+  docType           text           @map("doc_type")
+  docNumber         text           @map("doc_number")
+  docDate           DateTime       @default(now()) @db.Date @map("doc_date")
+  dueDate           DateTime?      @db.Date @map("due_date")
+  partyId           BigInt?        @map("party_id")
+  status            text           @default("confirmed")
+  convertedFromId   BigInt?        @map("converted_from_id")
+  supplierBillNo    text?          @map("supplier_bill_no")
+  isInterstate      Boolean        @default(false) @map("is_interstate")
+  subtotal          Decimal        @default(0) @db.Decimal(12, 2)
+  discountTotal     Decimal        @default(0) @db.Decimal(12, 2) @map("discount_total")
+  taxTotal          Decimal        @default(0) @db.Decimal(12, 2) @map("tax_total")
+  roundOff          Decimal        @default(0) @db.Decimal(12, 2) @map("round_off")
+  grandTotal        Decimal        @db.Decimal(12, 2) @map("grand_total")
+  notes             text?
+  terms             text?
+  createdBy         BigInt         @map("created_by")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  cancelledAt       DateTime?      @map("cancelled_at")
+  cancelReason      text?          @map("cancel_reason")
+
+  business          Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  party             Party?         @relation(fields: [partyId], references: [id])
+  creator           User           @relation(fields: [createdBy], references: [id])
+  convertedFrom     Document?      @relation("DocConversion", fields: [convertedFromId], references: [id])
+  convertedTo       Document[]     @relation("DocConversion")
+  items             DocumentItem[]
+  payments          Payment[]
+  stockMovs         StockMovement[]
+
+  @@unique([businessId, docType, docNumber])
+  @@index([businessId, docType, docDate], map: "idx_documents_date")
+  @@index([businessId, partyId], map: "idx_documents_party")
+  @@map("documents")
+}
+
+model DocumentItem {
+  id              BigInt        @id @default(autoincrement())
+  businessId      BigInt        @map("business_id")
+  documentId      BigInt        @map("document_id")
+  lineNo          Int           @map("line_no")
+  productId       BigInt        @map("product_id")
+  batchId         BigInt?       @map("batch_id")
+  itemName        text          @map("item_name")
+  hsnCode         text?         @map("hsn_code")
+  qty             Decimal       @db.Decimal(12, 3)
+  unitSymbol      text?         @map("unit_symbol")
+  unitPrice       Decimal       @db.Decimal(12, 2) @map("unit_price")
+  discountPct     Decimal       @default(0) @db.Decimal(5, 2) @map("discount_pct")
+  discountAmount  Decimal       @default(0) @db.Decimal(12, 2) @map("discount_amount")
+  taxRatePct      Decimal       @default(0) @db.Decimal(5, 2) @map("tax_rate_pct")
+  taxAmount       Decimal       @default(0) @db.Decimal(12, 2) @map("tax_amount")
+  lineTotal       Decimal       @db.Decimal(12, 2) @map("line_total")
+  costPrice       Decimal?      @db.Decimal(12, 2) @map("cost_price")
+
+  business        Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  document        Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product         Product       @relation(fields: [productId], references: [id])
+  batch           ProductBatch? @relation(fields: [batchId], references: [id])
+  stockMovs       StockMovement[]
+
+  @@unique([documentId, lineNo])
+  @@index([businessId, productId], map: "idx_doc_items_product")
+  @@map("document_items")
+}
+
+model Payment {
+  id            BigInt    @id @default(autoincrement())
+  businessId    BigInt    @map("business_id")
+  partyId       BigInt?   @map("party_id")
+  documentId    BigInt?   @map("document_id")
+  direction     text      // in, out
+  amount        Decimal   @db.Decimal(12, 2)
+  paymentMode   text      @map("payment_mode") // cash, upi, card, bank_transfer, cheque, other
+  referenceNo   text?     @map("reference_no")
+  paidAt        DateTime  @default(now()) @map("paid_at")
+  note          text?
+  createdBy     BigInt?   @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  business      Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  party         Party?    @relation(fields: [partyId], references: [id])
+  document      Document? @relation(fields: [documentId], references: [id])
+  creator       User?     @relation(fields: [createdBy], references: [id])
+
+  @@index([businessId, partyId], map: "idx_payments_party")
+  @@index([documentId], map: "idx_payments_document")
+  @@map("payments")
+}
+
+model StockMovement {
+  id              BigInt        @id @default(autoincrement())
+  businessId      BigInt        @map("business_id")
+  productId       BigInt        @map("product_id")
+  batchId         BigInt?       @map("batch_id")
+  movementType    text          @map("movement_type")
+  qtyChange       Decimal       @db.Decimal(12, 3) @map("qty_change")
+  unitCost        Decimal?      @db.Decimal(12, 2) @map("unit_cost")
+  reason          text?
+  documentId      BigInt?       @map("document_id")
+  documentItemId  BigInt?       @map("document_item_id")
+  createdBy       BigInt        @map("created_by")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  business        Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product         Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batch           ProductBatch? @relation(fields: [batchId], references: [id])
+  document        Document?     @relation(fields: [documentId], references: [id])
+  documentItem    DocumentItem? @relation(fields: [documentItemId], references: [id])
+  creator         User          @relation(fields: [createdBy], references: [id])
+
+  @@index([businessId, productId, createdAt], map: "idx_stock_mov_product")
+  @@index([documentId], map: "idx_stock_mov_document")
+  @@map("stock_movements")
+}
+
+model StockLevel {
+  businessId BigInt   @map("business_id")
+  productId  BigInt   @map("product_id")
+  qtyOnHand  Decimal  @default(0) @db.Decimal(12, 3) @map("qty_on_hand")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([businessId, productId])
+  @@map("stock_levels")
+}

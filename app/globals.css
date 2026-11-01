@@ -1,26 +1,108 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0b0c10; font-family: 'DM Sans', Arial, Helvetica, sans-serif; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ff6b00; outline-offset: 2px; }
+.theme-light { color-scheme: light; }
+.theme-light aside { background: #ffffff !important; border-color: #e5e7eb !important; color: #475569 !important; }
+.theme-light header { background: rgba(255,255,255,.88) !important; border-color: #e5e7eb !important; }
+.theme-light input, .theme-light header button, .theme-light header [class*="bg-[#12141c"] { background: #f8fafc !important; border-color: #e2e8f0 !important; color: #172033 !important; }
+.theme-light main > section:not(:first-child), .theme-light main article { background-color: #ffffff !important; border-color: #e2e8f0 !important; color: #172033; }
+.theme-light main > section:first-of-type { background: radial-gradient(circle at 80% 10%, rgba(242,107,58,.12), transparent 30%), linear-gradient(145deg, #f8f6f0 0%, #eeece6 65%, #f8f6f0 100%) !important; border-color: #d8d4cc !important; color: #11110f !important; }
+.theme-light main > section:first-of-type h1 { color: #11110f !important; }
+.theme-light main > section:first-of-type p { color: #686760 !important; }
+.theme-light aside button:not([class*="from-apex"]) { color: #64748b; }
+.theme-light aside button:not([class*="from-apex"]):hover { background: #f1f5f9; color: #172033; }
+.theme-light .text-zinc-400, .theme-light .text-zinc-500 { color: #64748b !important; }
+.theme-light .border-zinc-800\/60, .theme-light .border-zinc-800\/50 { border-color: #e2e8f0 !important; }
+.theme-light tbody tr:hover { background: #fff7ed; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Reference design language: ink, paper, restrained orange, and mono metadata. */
+.apex-reference { --reference-ink: #11110f; --reference-paper: #f1eee8; --reference-muted: #9e9c95; --reference-line: #2d2d28; --reference-orange: #f26b3a; font-family: 'DM Sans', Arial, sans-serif; }
+.apex-reference h1, .apex-reference h2, .apex-reference h3 { font-family: 'Space Grotesk', 'DM Sans', sans-serif; letter-spacing: -0.055em; }
+.apex-reference main > div:first-child p:first-child, .apex-reference main article > div:first-child > span:first-child, .apex-reference table th, .apex-reference .font-mono { font-family: 'DM Mono', monospace; letter-spacing: .05em; text-transform: uppercase; }
+.apex-reference aside { background: #171714 !important; border-color: #3b3a34 !important; }
+.apex-reference aside > div:first-child { border-color: #3b3a34 !important; }
+.apex-reference aside nav button { border-radius: 4px; }
+.apex-reference aside nav button[class*="from-apex"] { background: #f26b3a !important; color: #11110f !important; box-shadow: 6px 6px 0 rgba(242,107,58,.14); }
+.apex-reference header { border-color: #2d2d28 !important; background: rgba(17,17,15,.9) !important; }
+.apex-reference header input, .apex-reference header button[class*="bg-[#12141c]"] { border-radius: 3px; background: #171714 !important; border-color: #3b3a34 !important; }
+.apex-reference main > section:first-of-type { border-radius: 4px; background: radial-gradient(circle at 80% 10%, rgba(242,107,58,.16), transparent 30%), linear-gradient(145deg, #11110f 0%, #171714 65%, #11110f 100%) !important; border-color: #3b3a34 !important; box-shadow: 14px 14px 0 rgba(242,107,58,.06); }
+.apex-reference main > section:first-of-type h1 { font-size: clamp(2.4rem, 5vw, 4.9rem); line-height: .9; letter-spacing: -.085em; }
+.apex-reference main > section:first-of-type button { border-radius: 3px; }
+.apex-reference main article, .apex-reference main section:not(:first-of-type) { border-radius: 5px; }
+.apex-reference main article[class*="bg-[#171924"] { background: #1c1c18 !important; border-color: #3b3a34 !important; }
+.apex-reference main table th { font-size: 10px; font-weight: 500; color: #9e9c95; }
+.apex-reference main table td { border-color: #2d2d28; }
+.apex-reference main button[class*="bg-apex"] { border-radius: 3px; }
+.apex-reference .text-apex { color: #f26b3a !important; }
+.apex-reference .bg-apex { background-color: #f26b3a !important; }
+.apex-reference .from-apex { --tw-gradient-from: #f26b3a var(--tw-gradient-from-position); }
+.apex-reference .to-orange-400 { --tw-gradient-to: #ff8051 var(--tw-gradient-to-position); }
+.apex-reference .shadow-glow { box-shadow: 16px 16px 0 rgba(242,107,58,.06); }
+.apex-reference .theme-light { --reference-ink: #11110f; }
+.apex-reference.theme-light header input, .apex-reference.theme-light header button[class*="bg-[#12141c]"] { background: #f8f6f0 !important; border-color: #d8d4cc !important; color: #11110f !important; }
+.apex-reference.theme-light main > section:first-of-type { background: radial-gradient(circle at 80% 10%, rgba(242,107,58,.12), transparent 30%), linear-gradient(145deg, #f8f6f0 0%, #eeece6 65%, #f8f6f0 100%) !important; border-color: #d8d4cc !important; color: #11110f !important; }
+.apex-reference.theme-light main > section:first-of-type h1 { color: #11110f !important; }
+.apex-reference.theme-light main > section:first-of-type p { color: #686760 !important; }
+.apex-reference.theme-light main > section:first-of-type button:first-child { background: #f1eee8 !important; border-color: #d8d4cc !important; color: #11110f !important; }
+.apex-reference:not(.theme-light) { background: #11110f !important; color: #f1eee8 !important; }
+.apex-reference:not(.theme-light) aside { background: #171714 !important; border-color: #2d2d28 !important; color: #d5d2cb !important; }
+.apex-reference:not(.theme-light) aside > div:first-child, .apex-reference:not(.theme-light) header { border-color: #2d2d28 !important; }
+.apex-reference:not(.theme-light) header { background: rgba(17,17,15,.94) !important; }
+.apex-reference:not(.theme-light) header input, .apex-reference:not(.theme-light) header button[class*="bg-[#12141c]"] { background: #1c1c18 !important; border-color: #3b3a34 !important; color: #f1eee8 !important; }
+.apex-reference:not(.theme-light) main article, .apex-reference:not(.theme-light) main section:not(:first-of-type) { background-color: #171714; border-color: #2d2d28 !important; color: #f1eee8; }
+.apex-reference:not(.theme-light) main article[class*="bg-[#171924"] { background: #1c1c18 !important; }
+.apex-reference:not(.theme-light) main > section:first-of-type { background: #171714 !important; border-color: #2d2d28 !important; }
+.apex-reference:not(.theme-light) main > section:first-of-type h1 { color: #f1eee8 !important; }
+.apex-reference:not(.theme-light) main > section:first-of-type p { color: #9e9c95 !important; }
+.apex-reference:not(.theme-light) main > section:first-of-type button:first-child { background: #1c1c18 !important; border-color: #3b3a34 !important; color: #f1eee8 !important; }
+
+/* Minimal dashboard finish: quiet surfaces, measured spacing, low visual noise. */
+.apex-reference { background: #f4f3ef; color: #242420; }
+.apex-reference aside { width: auto !important; background: #f4f3ef !important; border-right: 1px solid #e3e1da !important; color: #53534d !important; box-shadow: none !important; }
+.apex-reference aside > div:first-child { height: 72px; border-color: #e3e1da !important; }
+.apex-reference aside nav { padding-top: 28px; }
+.apex-reference aside nav button { min-height: 42px; border-radius: 6px; font-size: 13px; }
+.apex-reference aside nav button[class*="from-apex"] { background: #e96537 !important; color: #fff !important; box-shadow: none !important; }
+.apex-reference aside > div:last-child { margin: 16px; border-color: #e3e1da !important; border-radius: 8px; background: #eeece6 !important; }
+.apex-reference header { height: 72px; background: rgba(244,243,239,.94) !important; border-color: #e3e1da !important; box-shadow: none; }
+.apex-reference header input, .apex-reference header button[class*="bg-[#12141c]"] { border: 1px solid #e3e1da !important; border-radius: 6px; background: transparent !important; box-shadow: none !important; }
+.apex-reference main { max-width: 1360px; gap: 28px; }
+.apex-reference main > div:first-child { padding-bottom: 2px; }
+.apex-reference main > section:first-of-type { border: 0 !important; border-radius: 8px; background: #eceae3 !important; box-shadow: none !important; }
+.apex-reference main > section:first-of-type > div:first-child { display: none; }
+.apex-reference main > section:first-of-type h1 { max-width: 680px; font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.04; letter-spacing: -.065em; }
+.apex-reference main > section:first-of-type button { border-radius: 6px; }
+.apex-reference main article, .apex-reference main section:not(:first-of-type) { border-radius: 8px; box-shadow: none !important; }
+.apex-reference main article[class*="bg-[#171924"] { background: #f8f7f3 !important; }
+.apex-reference main article.group { padding: 20px; }
+.apex-reference main article.group:hover { transform: none; box-shadow: none; }
+.apex-reference main section[class*="rounded-3xl"] { padding: 22px; }
+.apex-reference main table th { padding-bottom: 12px; }
+.apex-reference main table td { padding-top: 14px; padding-bottom: 14px; }
+.apex-reference main table tr:hover { background: #f5f2eb; }
+.apex-reference main [class*="shadow-"] { box-shadow: none !important; }
+.apex-reference .bg-apex\/10 { background-color: rgba(233,101,55,.08) !important; }
+.apex-reference .border-apex\/20, .apex-reference .border-apex\/30 { border-color: rgba(233,101,55,.2) !important; }
+.apex-reference .from-apex { --tw-gradient-from: #e96537 var(--tw-gradient-from-position); }
+.apex-reference .to-orange-400 { --tw-gradient-to: #e96537 var(--tw-gradient-to-position); }
+.apex-reference.theme-light { background: #f4f3ef !important; color: #242420 !important; }
+.apex-reference.theme-light aside { background: #f4f3ef !important; }
+.apex-reference.theme-light header { background: rgba(244,243,239,.94) !important; }
+.apex-reference.theme-light main > section:first-of-type { background: #eceae3 !important; }
+.apex-reference.theme-light main > section:first-of-type h1 { color: #242420 !important; }
+.apex-reference.theme-light main > section:first-of-type p { color: #686760 !important; }
+@media (max-width: 1023px) {
+  .apex-reference aside { background: #f4f3ef !important; }
+  .apex-reference main { gap: 20px; }
+  .apex-reference main section[class*="rounded-3xl"] { padding: 18px; }
 }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 999px; }
