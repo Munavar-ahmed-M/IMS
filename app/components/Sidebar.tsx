@@ -4,6 +4,8 @@ import { Package, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { navItems } from "./data";
 import { useState } from "react";
 import { useAppSelector } from "@/app/lib/redux/hooks";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 
 export default function Sidebar() {
   const [active, setActive] = useState("Dashboard");
@@ -37,7 +39,7 @@ export default function Sidebar() {
           "bg-gradient-to-r from-apex to-orange-400 text-white shadow-lg shadow-orange-500/20",
         inactive: "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
       };
-
+  const pathname = usePathname();
   return (
     <>
       {/* Mobile overlay */}
@@ -100,28 +102,30 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="flex-1 space-y-2 overflow-y-auto p-3">
           {navItems.map((item) => {
+            const isActive = pathname.startsWith(item.href);
             const Icon = item.icon;
-            const selected = active === item.name;
 
             return (
-              <button
-                key={item.name}
-                onClick={() => {
-                  setActive(item.name);
-                  onClose();
-                }}
-                title={collapsed ? item.name : undefined}
-                aria-label={item.name}
-                aria-current={selected ? "page" : undefined}
-                className={`flex w-full items-center gap-3 rounded-xl
+              <Link href={item.href} key={item.name}>
+                <button
+                  key={item.name}
+                  onClick={() => {
+                    setActive(item.name);
+                    onClose();
+                  }}
+                  title={collapsed ? item.name : undefined}
+                  aria-label={item.name}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex w-full items-center gap-3 rounded-xl
                   px-3 py-3 text-sm font-medium transition-colors
                   ${collapsed ? "justify-center" : ""}
-                  ${selected ? theme.active : theme.inactive}`}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
+                  ${isActive ? theme.active : theme.inactive}`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
 
-                {!collapsed && <span className="truncate">{item.name}</span>}
-              </button>
+                  {!collapsed && <span className="truncate">{item.name}</span>}
+                </button>
+              </Link>
             );
           })}
         </nav>
