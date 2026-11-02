@@ -28,15 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <StoreProvider>
-          <BaseLayout>
-            <div className="flex  min-h-screen overflow-x-hidden">
-              <Sidebar />
-              <div className={` flex-1 transition-all duration-300 ]`}>
-                <Topbar />
-                {children}
-              </div>
-            </div>
-          </BaseLayout>
+          <BaseLayout>{children}</BaseLayout>
         </StoreProvider>
       </body>
     </html>
