@@ -12,6 +12,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum PaymentStatus {
+  PAID
+  PARTIAL
+  UNPAID
+}
+
 model Business {
   id        BigInt   @id @default(autoincrement())
   name      String
@@ -270,6 +276,7 @@ model Document {
   items         DocumentItem[]
   payments      Payment[]
   stockMovs     StockMovement[]
+  paymentStatus PaymentStatus   @default(UNPAID) @map("payment_status")
 
   @@unique([businessId, docType, docNumber])
   @@index([businessId, docType, docDate], map: "idx_documents_date")

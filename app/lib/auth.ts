@@ -1,5 +1,4 @@
 import jwt from "jsonwebtoken";
-import { cookies } from "headers"; // Next.js headers
 
 const JWT_SECRET = process.env.JWT_SECRET || "apex-inventory-super-secret-key";
 

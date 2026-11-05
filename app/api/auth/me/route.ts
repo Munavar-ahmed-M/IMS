@@ -5,7 +5,7 @@ import { prisma } from "@/app/lib/prisma";
 
 export async function GET() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies(); // <-- Added await here
     const token = cookieStore.get("apex_token")?.value;
 
     if (!token) {
@@ -37,6 +37,7 @@ export async function GET() {
       },
     });
   } catch (error) {
+    console.error("Auth /me error:", error); // Helpful for debugging if any other issue arises
     return NextResponse.json({ user: null }, { status: 500 });
   }
 }

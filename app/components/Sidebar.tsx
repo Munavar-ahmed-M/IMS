@@ -25,8 +25,7 @@ export default function Sidebar() {
         logo: "text-orange-400",
         title: "text-white",
         toggle: "hover:bg-zinc-800 text-zinc-300",
-        active:
-          "bg-gradient-to-r from-apex to-orange-400 text-white shadow-lg shadow-apex/20",
+        active: " from-apex to-orange-400 text-white shadow-lg shadow-apex/20",
         inactive: "text-zinc-400 hover:bg-zinc-800 hover:text-white",
       }
     : {

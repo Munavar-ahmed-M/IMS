@@ -35,15 +35,6 @@ export async function POST(req: Request) {
       });
 
       // Default Document Sequences
-      const docTypes = [
-        "pos_bill",
-        "sale_invoice",
-        "quotation",
-        "sale_return",
-        "purchase_order",
-        "purchase_bill",
-        "purchase_return",
-      ];
       const prefixes = {
         pos_bill: "POS-",
         sale_invoice: "INV-",
@@ -53,13 +44,23 @@ export async function POST(req: Request) {
         purchase_bill: "PB-",
         purchase_return: "DN-",
       };
+      type DocType = keyof typeof prefixes;
+      const docTypes: DocType[] = [
+        "pos_bill",
+        "sale_invoice",
+        "quotation",
+        "sale_return",
+        "purchase_order",
+        "purchase_bill",
+        "purchase_return",
+      ];
 
       for (const dt of docTypes) {
         await tx.documentSequence.create({
           data: {
             businessId: business.id,
             docType: dt,
-            prefix: (prefixes as any)[dt] || "",
+            prefix: prefixes[dt] || "",
             nextNumber: 1,
           },
         });
@@ -99,8 +100,9 @@ export async function POST(req: Request) {
       email: result.user.email,
       name: result.user.name,
     };
-
+    console.log(tokenPayload);
     const token = signToken(tokenPayload);
+    console.log("token = ", token);
 
     const response = NextResponse.json({
       success: true,

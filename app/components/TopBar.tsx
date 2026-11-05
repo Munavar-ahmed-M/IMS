@@ -1,26 +1,62 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, ChevronDown, Menu, Moon, Plus, Search, Sun } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, ChevronDown, Menu, Moon, Sun } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "@/app/lib/redux/hooks";
-import { toogleTheme } from "@/app/lib/redux/themeSlice";
+import { toggleTheme } from "@/app/lib/redux/themeSlice";
+
 export default function Topbar() {
+  const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userData, setUserData] = useState<any>(null);
+
   const onMenu = () => {};
   const isDark = useAppSelector((state) => state.theme.isDark);
   const dispatch = useAppDispatch();
+
+  // Fetch real logged-in user and shop session info
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.user) setUserData(data.user);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSignOut() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  // Generate initials for avatar fallback (e.g., "Rahul Sharma" -> "RS")
+  const userInitials = userData?.name
+    ? userData.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .substring(0, 2)
+        .toUpperCase()
+    : "JD";
 
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-zinc-800/80 bg-[#0b0c10]/80 px-4 backdrop-blur-xl sm:px-8">
       <div className="flex items-center gap-4">
         <button
           onClick={onMenu}
+          aria-label="Open Menu"
           className="rounded-xl p-2 text-zinc-300 transition hover:bg-zinc-800 lg:hidden"
         >
           <Menu className="h-6 w-6" />
         </button>
+        <span className="text-sm font-bold text-orange-500 tracking-wide hidden sm:inline-block">
+          {userData?.businessName || "Apex Inventory"}
+        </span>
       </div>
+
       <div className="flex items-center gap-2 sm:gap-4">
         <div className="relative">
           <button
@@ -46,15 +82,15 @@ export default function Topbar() {
                 <div>
                   <p className="font-bold text-apex">Low Stock Warning</p>
                   <p className="text-zinc-400">
-                    Espresso Master reached threshold.
+                    Check items reaching reorder thresholds.
                   </p>
                 </div>
                 <div>
                   <p className="font-bold text-emerald-400">
-                    PO-9021 Fulfilled
+                    System Operational
                   </p>
                   <p className="text-zinc-400">
-                    150 units logged at Hub Alpha.
+                    Tenant database synced successfully.
                   </p>
                 </div>
               </div>
@@ -70,12 +106,14 @@ export default function Topbar() {
             className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-[#12141c] p-1.5 transition hover:border-zinc-700"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-apex to-orange-400 text-xs font-extrabold text-white">
-              JD
+              {userInitials}
             </div>
             <div className="hidden pr-1 text-left md:block">
-              <p className="text-xs font-bold text-white">John Doe</p>
-              <p className="mt-1 text-[10px] font-semibold text-apex">
-                Lead Inventory Spec.
+              <p className="text-xs font-bold text-white">
+                {userData?.name || "John Doe"}
+              </p>
+              <p className="mt-1 text-[10px] font-semibold text-apex uppercase">
+                {userData?.role || "Lead Inventory Spec."}
               </p>
             </div>
             <ChevronDown className="hidden h-3.5 w-3.5 text-zinc-400 md:block" />
@@ -83,13 +121,15 @@ export default function Topbar() {
           {profileOpen && (
             <div className="absolute right-0 mt-3 w-64 rounded-2xl border border-zinc-800 bg-[#12141c] py-2 text-white shadow-2xl">
               <div className="border-b border-zinc-800 px-4 py-3">
-                <p className="text-sm font-bold">John Doe</p>
+                <p className="text-sm font-bold">
+                  {userData?.name || "John Doe"}
+                </p>
                 <p className="truncate text-xs text-zinc-400">
-                  j.doe@apexlogistics.com
+                  {userData?.email || "j.doe@apexlogistics.com"}
                 </p>
               </div>
               <button
-                onClick={() => dispatch(toogleTheme())}
+                onClick={() => dispatch(toggleTheme())}
                 className="flex w-full items-center justify-between border-b border-zinc-800 px-4 py-3 text-xs font-bold hover:bg-apex/10"
               >
                 <span className="flex items-center gap-2">
@@ -101,17 +141,23 @@ export default function Topbar() {
                   {isDark ? "Dark Mode" : "Light Mode"}
                 </span>
                 <span
-                  className={`h-5 w-10 rounded-full p-0.5 ${isDark ? "bg-apex" : "bg-zinc-600"}`}
+                  className={`h-5 w-10 rounded-full p-0.5 transition ${isDark ? "bg-apex" : "bg-zinc-600"}`}
                 >
                   <span
-                    className={`block h-4 w-4 rounded-full bg-white transition ${isDark ? "translate-x-5" : ""}`}
+                    className={`block h-4 w-4 rounded-full bg-white transition transform ${isDark ? "translate-x-5" : "translate-x-0"}`}
                   />
                 </span>
               </button>
-              <button className="w-full px-4 py-3 text-left text-xs hover:bg-apex/10">
+              <button
+                onClick={() => router.push("/dashboard")}
+                className="w-full px-4 py-3 text-left text-xs hover:bg-apex/10 transition"
+              >
                 Account Settings
               </button>
-              <button className="w-full px-4 py-3 text-left text-xs text-rose-400 hover:bg-rose-500/10">
+              <button
+                onClick={handleSignOut}
+                className="w-full px-4 py-3 text-left text-xs text-rose-400 hover:bg-rose-500/10 transition"
+              >
                 Sign Out System
               </button>
             </div>

@@ -33,6 +33,8 @@ export type LowStockItem = {
 export const navItems: NavItem[] = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
   { name: "Product Catalog & SKUs", icon: Package, href: "/products" },
+  { name: "Parties", icon: Package, href: "/parties" },
+  { name: "PoS", icon: Package, href: "/pos" },
   { name: "Stock Operations", icon: Layers, href: "/stock" },
   { name: "Purchase Orders", icon: ShoppingCart, href: "/purchase-orders" },
   { name: "Warehouses & Bins", icon: Warehouse, href: "/warehouses" },

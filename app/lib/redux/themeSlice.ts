@@ -13,11 +13,11 @@ export const themeSlice = createSlice({
   name: "theme",
   initialState,
   reducers: {
-    toogleTheme: (state) => {
+    toggleTheme: (state) => {
       state.isDark = !state.isDark;
     },
   },
 });
 
-export const { toogleTheme } = themeSlice.actions;
+export const { toggleTheme } = themeSlice.actions;
 export default themeSlice.reducer;
