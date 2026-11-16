@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { startAuthentication } from "webauthn-browser";
-import { ArrowLeft, Boxes, Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Boxes, Eye, EyeOff, Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +14,7 @@ export default function LoginPage() {
   const [otp, setOtp] = useState("");
   const [needsMfa, setNeedsMfa] = useState(false);
   const [unverified, setUnverified] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -122,7 +123,12 @@ export default function LoginPage() {
                 <label htmlFor="password" className="text-sm font-medium text-zinc-300">Password</label>
                 <Link href="/forgot-password" className="text-xs font-medium text-orange-400 transition hover:text-orange-300">Forgot password?</Link>
               </div>
-              <input id="password" type="password" required autoComplete="current-password" maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white outline-none transition placeholder:text-zinc-700 focus:border-orange-400/70 focus:ring-4 focus:ring-orange-500/10" placeholder="Enter your password" />
+              <div className="relative">
+                <input id="password" type={showPassword ? "text" : "password"} required autoComplete="current-password" maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 pr-12 text-sm text-white outline-none transition placeholder:text-zinc-700 focus:border-orange-400/70 focus:ring-4 focus:ring-orange-500/10" placeholder="Enter your password" />
+                <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-zinc-500 transition hover:text-orange-400" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             {needsMfa && (
               <div>

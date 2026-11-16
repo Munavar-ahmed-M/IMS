@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 
 function passwordError(password: string) {
   if (password.length < 12) return "Password must be at least 12 characters.";
@@ -25,6 +26,8 @@ export default function SignupPage() {
   });
   const [error, setError] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSignup(e: React.FormEvent) {
@@ -131,39 +134,49 @@ export default function SignupPage() {
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
               Password
             </label>
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={12}
-              maxLength={72}
-              autoComplete="new-password"
-              aria-describedby="password-help"
-              value={formData.password}
-              onChange={(e) =>
-                setFormData({ ...formData, password: e.target.value })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
-              placeholder="••••••••"
-            />
+            <div className="relative">
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={12}
+                maxLength={72}
+                autoComplete="new-password"
+                aria-describedby="password-help"
+                value={formData.password}
+                onChange={(e) =>
+                  setFormData({ ...formData, password: e.target.value })
+                }
+                className="w-full px-3 py-2 pr-11 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
+                placeholder="••••••••"
+              />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500 transition hover:text-orange-500" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             <p id="password-help" className="mt-1 text-xs text-slate-500">12–72 characters with uppercase, lowercase, number, and symbol. Password-manager suggestions are supported.</p>
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
               Confirm Password
             </label>
-            <input
-              name="confirm-password"
-              type="password"
-              required
-              minLength={12}
-              maxLength={72}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
-              placeholder="Enter the same password again"
-            />
+            <div className="relative">
+              <input
+                name="confirm-password"
+                type={showConfirmPassword ? "text" : "password"}
+                required
+                minLength={12}
+                maxLength={72}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full px-3 py-2 pr-11 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
+                placeholder="Enter the same password again"
+              />
+              <button type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500 transition hover:text-orange-500" aria-label={showConfirmPassword ? "Hide confirmed password" : "Show confirmed password"} aria-pressed={showConfirmPassword}>
+                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
