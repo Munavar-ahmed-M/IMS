@@ -3,13 +3,17 @@ import { z } from "zod";
 import { prisma } from "@/app/lib/prisma";
 import { AuthRateLimitError, clientIp, consumeActionLimit, retryAfterResponse } from "@/app/lib/auth-security";
 import { issueEmailToken } from "@/app/lib/auth-tokens";
-import { mailFailureMessage, sendVerificationEmail, verificationUrl } from "@/app/lib/email";
+import { emailConfigurationIssue, mailFailureMessage, sendVerificationEmail, verificationUrl } from "@/app/lib/email";
 import { emitSecurityEvent } from "@/app/lib/security-events";
 
 export async function POST(request: Request) {
   try {
     const parsed = z.object({ email: z.string().trim().toLowerCase().email().max(254) }).safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+    const configurationIssue = emailConfigurationIssue();
+    if (configurationIssue && process.env.NODE_ENV === "production") {
+      return NextResponse.json({ error: mailFailureMessage(configurationIssue), code: "email_configuration_invalid" }, { status: 503 });
+    }
     const ip = clientIp(request);
     await consumeActionLimit("verify-resend-ip", ip, 5, 60 * 60_000, 60 * 60_000);
     const user = await prisma.user.findFirst({ where: { email: { equals: parsed.data.email, mode: "insensitive" }, emailVerifiedAt: null, isActive: true }, select: { id: true, businessId: true, name: true, email: true } });

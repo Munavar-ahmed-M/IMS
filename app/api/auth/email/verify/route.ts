@@ -11,7 +11,9 @@ export async function POST(request: Request) {
   try {
     const user = await prisma.$transaction(async (tx) => {
       const record = await tx.emailToken.findUnique({ where: { id }, include: { user: true } });
-      if (!record || record.type !== "verify_email" || record.usedAt || record.expiresAt <= new Date()) return null;
+      if (!record || record.type !== "verify_email") return null;
+      if (record.user.emailVerifiedAt) return record.user;
+      if (record.usedAt || record.expiresAt <= new Date()) return null;
       await tx.emailToken.update({ where: { id }, data: { usedAt: new Date() } });
       const updated = await tx.user.update({ where: { id: record.userId }, data: { emailVerifiedAt: new Date() } });
       await tx.auditLog.create({ data: { businessId: updated.businessId, userId: updated.id, action: "auth.email.verified", entityType: "user", entityId: updated.id } });

@@ -9,6 +9,15 @@ export type MailFailureReason =
 
 export type MailResult = { delivered: boolean; reason?: MailFailureReason };
 
+export function emailConfigurationIssue(): MailResult | null {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!apiKey) return { delivered: false, reason: "api_key_missing" };
+  if (!from) return { delivered: false, reason: "sender_missing" };
+  if (/yourdomain\.com|example\.com/i.test(from)) return { delivered: false, reason: "sender_placeholder" };
+  return null;
+}
+
 function escapeHtml(value: string) {
   return value.replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]!);
 }
@@ -20,11 +29,10 @@ function appUrl() {
 }
 
 async function sendEmail(to: string, subject: string, html: string): Promise<MailResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!apiKey) return { delivered: false, reason: "api_key_missing" };
-  if (!from) return { delivered: false, reason: "sender_missing" };
-  if (/yourdomain\.com|example\.com/i.test(from)) return { delivered: false, reason: "sender_placeholder" };
+  const configurationIssue = emailConfigurationIssue();
+  if (configurationIssue) return configurationIssue;
+  const apiKey = process.env.RESEND_API_KEY!;
+  const from = process.env.EMAIL_FROM!;
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

@@ -18,7 +18,7 @@ function VerifyEmailContent() {
     async function confirm() {
       try {
         const response = await fetch("/api/auth/email/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
         setStatus(response.ok ? "Email verified. You can now sign in." : data.error || "Verification failed.");
       } catch { setStatus("Unable to verify email right now."); }
       finally { setLoading(false); }
