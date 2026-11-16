@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 
-const publicPages = new Set(["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password"]);
+const publicPages = new Set(["/", "/about", "/blog", "/developer", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password"]);
 const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 const pageRoles: Array<[string, string[]]> = [
   ["/dashboard", ["owner", "manager"]],

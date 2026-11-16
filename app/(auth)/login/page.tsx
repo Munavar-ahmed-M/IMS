@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { startAuthentication } from "webauthn-browser";
+import { ArrowLeft, Boxes, Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,16 +17,21 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleLogin(event: React.FormEvent) {
+    event.preventDefault();
     setLoading(true);
     setError("");
-
     try {
       const result = await signIn("credentials", { email: email.trim().toLowerCase(), password, otp, redirect: false });
       if (result?.error) {
-        if (result.code === "mfa_required") { setNeedsMfa(true); throw new Error("Enter the code from your authenticator app or a recovery code."); }
-        if (result.code === "email_unverified") { setUnverified(true); throw new Error("Verify your email before signing in."); }
+        if (result.code === "mfa_required") {
+          setNeedsMfa(true);
+          throw new Error("Enter the code from your authenticator app or a recovery code.");
+        }
+        if (result.code === "email_unverified") {
+          setUnverified(true);
+          throw new Error("Verify your email before signing in.");
+        }
         throw new Error(result.code === "rate_limited" ? "Too many attempts. Please wait before trying again." : "Invalid email, password, or authentication code");
       }
       const requested = new URLSearchParams(window.location.search).get("callbackUrl");
@@ -40,99 +46,96 @@ export default function LoginPage() {
   }
 
   async function handlePasskey() {
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
       const optionsResponse = await fetch("/api/auth/passkeys/options", { method: "POST" });
       const optionsData = await optionsResponse.json();
       if (!optionsResponse.ok) throw new Error(optionsData.error || "Unable to start passkey sign-in");
       const response = await startAuthentication({ optionsJSON: optionsData.options });
-      const verifyResponse = await fetch("/api/auth/passkeys/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ challengeId: optionsData.challengeId, response }) });
+      const verifyResponse = await fetch("/api/auth/passkeys/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeId: optionsData.challengeId, response }),
+      });
       const verifyData = await verifyResponse.json();
       if (!verifyResponse.ok) throw new Error(verifyData.error || "Passkey sign-in failed");
       const result = await signIn("passkey", { grantToken: verifyData.grantToken, redirect: false });
       if (result?.error) throw new Error("Passkey sign-in failed");
-      router.replace("/dashboard"); router.refresh();
-    } catch (err) { setError(err instanceof Error ? err.message : "Passkey sign-in failed"); }
-    finally { setLoading(false); }
+      router.replace("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Passkey sign-in failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4">
-      <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Apex Inventory
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Sign in to your retail shop
-          </p>
+    <main className="min-h-screen bg-[#08090d] text-white lg:grid lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative hidden overflow-hidden border-r border-white/10 bg-[#0e1016] p-12 lg:flex lg:flex-col lg:justify-between xl:p-16">
+        <div className="absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-orange-500/15 blur-[110px]" />
+        <div className="absolute -right-20 bottom-10 h-64 w-64 rounded-full bg-amber-300/10 blur-[100px]" />
+        <Link href="/" className="relative flex w-fit items-center gap-3" aria-label="Apex IMS home">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange-500 text-black"><Boxes className="h-5 w-5" /></span>
+          <span className="font-[family-name:var(--font-space-grotesk)] text-lg font-semibold tracking-tight">Apex IMS</span>
+        </Link>
+        <div className="relative max-w-xl">
+          <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-400/20 bg-orange-400/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-orange-300">
+            <ShieldCheck className="h-3.5 w-3.5" /> Secure workspace
+          </span>
+          <h1 className="font-[family-name:var(--font-space-grotesk)] text-5xl font-semibold leading-[1.04] tracking-[-0.04em] xl:text-6xl">Your entire operation, one clear view.</h1>
+          <p className="mt-6 max-w-lg text-lg leading-8 text-zinc-400">Manage inventory, purchases, GST invoices, payments, and business performance without switching between disconnected tools.</p>
+          <div className="mt-10 grid grid-cols-3 gap-3">
+            {["Role-based access", "MFA ready", "Passkey sign-in"].map((item) => (
+              <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm text-zinc-300"><ShieldCheck className="mb-3 h-4 w-4 text-orange-400" />{item}</div>
+            ))}
+          </div>
         </div>
+        <p className="relative text-xs text-zinc-600">Apex Inventory Management System</p>
+      </section>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-sm text-red-600 dark:text-red-400">
-            {error}
+      <section className="flex min-h-screen items-center justify-center px-5 py-10 sm:px-10 lg:px-14">
+        <div className="w-full max-w-md">
+          <div className="mb-10 flex items-center justify-between lg:hidden">
+            <Link href="/" className="flex items-center gap-2 font-semibold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-500 text-black"><Boxes className="h-4 w-4" /></span>Apex IMS</Link>
           </div>
-        )}
+          <Link href="/" className="mb-8 inline-flex items-center gap-2 text-sm text-zinc-500 transition hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to home</Link>
+          <div className="mb-8">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">Welcome back</p>
+            <h2 className="font-[family-name:var(--font-space-grotesk)] text-4xl font-semibold tracking-[-0.035em]">Sign in to your workspace</h2>
+            <p className="mt-3 text-sm leading-6 text-zinc-500">Use your registered business account to continue.</p>
+          </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
-              placeholder="owner@shop.com"
-            />
-          </div>
-          {needsMfa && <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">Authentication or recovery code</label>
-            <input type="text" required autoFocus autoComplete="one-time-code" value={otp} onChange={(e) => setOtp(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500" placeholder="123456" />
-          </div>}
-          <div>
-            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
-              placeholder="••••••••"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-medium text-sm transition shadow-lg shadow-orange-500/20 disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
+          {error && <div role="alert" className="mb-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-300">{error}</div>}
 
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />or<span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" /></div>
-        <button type="button" onClick={handlePasskey} disabled={loading} className="w-full py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 font-medium text-sm hover:border-orange-500 disabled:opacity-50">Sign in with a passkey</button>
-        <div className="mt-4 flex justify-between text-sm">
-          <Link href="/forgot-password" className="text-orange-600 dark:text-orange-500 hover:underline">Forgot password?</Link>
-          {unverified && <Link href={`/verify-email?email=${encodeURIComponent(email)}`} className="text-orange-600 dark:text-orange-500 hover:underline">Verify email</Link>}
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label htmlFor="email" className="mb-2 block text-sm font-medium text-zinc-300">Email address</label>
+              <input id="email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white outline-none transition placeholder:text-zinc-700 focus:border-orange-400/70 focus:ring-4 focus:ring-orange-500/10" placeholder="owner@company.com" />
+            </div>
+            <div>
+              <div className="mb-2 flex items-center justify-between">
+                <label htmlFor="password" className="text-sm font-medium text-zinc-300">Password</label>
+                <Link href="/forgot-password" className="text-xs font-medium text-orange-400 transition hover:text-orange-300">Forgot password?</Link>
+              </div>
+              <input id="password" type="password" required autoComplete="current-password" maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white outline-none transition placeholder:text-zinc-700 focus:border-orange-400/70 focus:ring-4 focus:ring-orange-500/10" placeholder="Enter your password" />
+            </div>
+            {needsMfa && (
+              <div>
+                <label htmlFor="otp" className="mb-2 block text-sm font-medium text-zinc-300">Authentication or recovery code</label>
+                <input id="otp" type="text" required autoFocus autoComplete="one-time-code" inputMode="numeric" value={otp} onChange={(event) => setOtp(event.target.value)} className="h-12 w-full rounded-xl border border-orange-400/40 bg-orange-500/[0.06] px-4 text-sm tracking-[0.2em] text-white outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-500/10" placeholder="123456" />
+              </div>
+            )}
+            <button type="submit" disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 text-sm font-semibold text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"><LockKeyhole className="h-4 w-4" /> {loading ? "Signing in…" : "Sign in securely"}</button>
+          </form>
+
+          <div className="my-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-700"><span className="h-px flex-1 bg-white/10" /> or continue with <span className="h-px flex-1 bg-white/10" /></div>
+          <button type="button" onClick={handlePasskey} disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] text-sm font-medium text-zinc-200 transition hover:border-orange-400/40 hover:bg-orange-500/[0.06] disabled:opacity-50"><Fingerprint className="h-5 w-5 text-orange-400" /> Sign in with a passkey</button>
+          {unverified && <Link href={`/verify-email?email=${encodeURIComponent(email)}`} className="mt-5 block text-center text-sm font-medium text-orange-400 hover:text-orange-300">Verify your email address</Link>}
+          <p className="mt-8 text-center text-sm text-zinc-500">New to Apex IMS? <Link href="/signup" className="font-semibold text-white transition hover:text-orange-400">Create your workspace</Link></p>
         </div>
-
-        <p className="text-center text-sm text-slate-500 mt-6">
-          Don&apos;t have a shop yet?{" "}
-          <Link
-            href="/signup"
-            className="text-orange-600 dark:text-orange-500 font-medium hover:underline"
-          >
-            Sign up
-          </Link>
-        </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
