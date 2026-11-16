@@ -1,8 +1,5 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-
+import { Suspense } from "react";
 import BaseLayout from "@/app/components/BaseLayout";
-import { verifyToken } from "@/app/lib/auth";
 import StoreProvider from "../components/StoreProvider";
 
 export default async function AdminLayout({
@@ -10,31 +7,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // const cookieStore = await cookies();
-
-  // const token = cookieStore.get("token")?.value;
-
-  // // No JWT: redirect to login
-  // if (!token) {
-  //   redirect("/login");
-  // }
-
-  // // Verify JWT on the server
-  // try {
-  //   const user = await verifyToken(token);
-
-  //   if (!user) {
-  //     redirect("/login");
-  //   }
-  // } catch {
-  //   redirect("/login");
-  // }
-
   return (
-    <StoreProvider>
-      <BaseLayout>
-        <menu className="p-6">{children}</menu>
-      </BaseLayout>
-    </StoreProvider>
+    <Suspense fallback={<div className="min-h-screen bg-[#0b0c10]" />}>
+      <StoreProvider>
+        <BaseLayout>
+          <main className="p-4 sm:p-6">{children}</main>
+        </BaseLayout>
+      </StoreProvider>
+    </Suspense>
   );
 }

@@ -5,12 +5,20 @@ import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, Menu, Moon, Sun } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "@/app/lib/redux/hooks";
 import { toggleTheme } from "@/app/lib/redux/themeSlice";
+import { signOut } from "next-auth/react";
+
+interface SessionUser {
+  name?: string;
+  email?: string;
+  role?: string;
+  businessName?: string;
+}
 
 export default function Topbar() {
   const router = useRouter();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [userData, setUserData] = useState<any>(null);
+  const [userData, setUserData] = useState<SessionUser | null>(null);
 
   const onMenu = () => {};
   const isDark = useAppSelector((state) => state.theme.isDark);
@@ -27,8 +35,8 @@ export default function Topbar() {
   }, []);
 
   async function handleSignOut() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    await signOut({ redirect: false });
+    router.replace("/login");
     router.refresh();
   }
 
@@ -43,7 +51,7 @@ export default function Topbar() {
     : "JD";
 
   return (
-    <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-zinc-800/80 bg-[#0b0c10]/80 px-4 backdrop-blur-xl sm:px-8">
+    <header data-app-topbar className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-zinc-800/80 bg-[#0b0c10]/80 px-4 backdrop-blur-xl sm:px-8">
       <div className="flex items-center gap-4">
         <button
           onClick={onMenu}
@@ -149,7 +157,7 @@ export default function Topbar() {
                 </span>
               </button>
               <button
-                onClick={() => router.push("/dashboard")}
+                onClick={() => router.push("/settings")}
                 className="w-full px-4 py-3 text-left text-xs hover:bg-apex/10 transition"
               >
                 Account Settings

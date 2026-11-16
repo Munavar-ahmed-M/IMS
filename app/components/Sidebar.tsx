@@ -6,13 +6,14 @@ import { useState } from "react";
 import { useAppSelector } from "@/app/lib/redux/hooks";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 export default function Sidebar() {
-  const [active, setActive] = useState("Dashboard");
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   const isDark = useAppSelector((state) => state.theme.isDark);
+  const { data: session } = useSession();
 
   const onClose = () => setOpen(false);
   const onToggle = () => setCollapsed((prev) => !prev);
@@ -51,6 +52,7 @@ export default function Sidebar() {
       )}
 
       <aside
+        data-app-sidebar
         className={` inset-y-0 left-0 z-50 flex flex-col
           border-r transition-all duration-300 ease-in-out
           ${theme.sidebar}
@@ -100,7 +102,7 @@ export default function Sidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-2 overflow-y-auto p-3">
-          {navItems.map((item) => {
+          {navItems.filter((item) => !session?.user?.role || item.roles.includes(session.user.role)).map((item) => {
             const isActive = pathname.startsWith(item.href);
             const Icon = item.icon;
 
@@ -109,7 +111,6 @@ export default function Sidebar() {
                 <button
                   key={item.name}
                   onClick={() => {
-                    setActive(item.name);
                     onClose();
                   }}
                   title={collapsed ? item.name : undefined}

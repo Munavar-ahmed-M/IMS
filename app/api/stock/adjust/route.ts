@@ -1,21 +1,13 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, serializeBigInt } from "@/app/lib/auth";
+import { serializeBigInt } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
+import { requireAuth } from "@/app/lib/pos-auth";
 
 export async function POST(req: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("apex_token")?.value;
-    if (!token)
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const auth = verifyToken(token);
-    if (!auth)
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const businessId = BigInt(auth.businessId);
-    const userId = BigInt(auth.userId);
+    const auth = await requireAuth(["owner", "manager", "stock_keeper"]);
+    const businessId = auth.businessId;
+    const userId = auth.userId;
     const { productId, qtyChange, movementType, reason } = await req.json();
 
     if (!productId || qtyChange === undefined || !movementType || !reason) {
@@ -62,14 +54,31 @@ export async function POST(req: Request) {
         },
       });
 
+      await tx.auditLog.create({
+        data: {
+          businessId,
+          userId,
+          action: "inventory.stock.adjusted",
+          entityType: "stock_movement",
+          entityId: movement.id,
+          newValues: {
+            productId: String(productId),
+            quantityChange: changeNum,
+            movementType,
+            reason,
+            resultingQuantity: Number(updatedLevel.qtyOnHand),
+          },
+        },
+      });
+
       return { movement, updatedLevel };
     });
 
     return NextResponse.json({ success: true, data: serializeBigInt(result) });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Stock adjustment error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      { error: error instanceof Error ? error.message : "Internal Server Error" },
       { status: 500 },
     );
   }

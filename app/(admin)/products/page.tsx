@@ -80,7 +80,15 @@ export default function ProductsPage() {
   }
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("create") === "1") setShowAddModal(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function handleCreateProduct(e: React.FormEvent) {

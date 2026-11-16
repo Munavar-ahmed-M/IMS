@@ -1,129 +1,64 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/app/lib/prisma";
 import bcrypt from "bcryptjs";
-import { signToken, serializeBigInt } from "@/app/lib/auth";
+import { z } from "zod";
+import { prisma } from "@/app/lib/prisma";
+import { AuthRateLimitError, clientIp, consumeSignupLimit, retryAfterResponse } from "@/app/lib/auth-security";
+import { passwordSchema } from "@/app/lib/password-policy";
+import { issueEmailToken } from "@/app/lib/auth-tokens";
+import { sendVerificationEmail, verificationUrl } from "@/app/lib/email";
+import { emitSecurityEvent } from "@/app/lib/security-events";
 
-export async function POST(req: Request) {
+const signupSchema = z.object({
+  shopName: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().toLowerCase().email().max(254),
+  password: passwordSchema,
+  phone: z.string().trim().regex(/^[+\d][\d\s()-]{6,19}$/).optional().or(z.literal("")),
+});
+
+export async function POST(request: Request) {
   try {
-    const { shopName, name, email, password, phone } = await req.json();
+    await consumeSignupLimit(clientIp(request));
+    const parsed = signupSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid signup details" }, { status: 400 });
+    const { shopName, name, email, password, phone } = parsed.data;
+    const existingUser = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
+    if (existingUser) return NextResponse.json({ error: "Unable to create this account" }, { status: 409 });
 
-    if (!shopName || !name || !email || !password) {
-      return NextResponse.json(
-        { error: "Missing required fields" },
-        { status: 400 },
-      );
-    }
-
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "Email already registered" },
-        { status: 400 },
-      );
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    // Transaction to create Business, Settings, Default Sequences, and Owner user
+    const passwordHash = await bcrypt.hash(password, 12);
     const result = await prisma.$transaction(async (tx) => {
-      const business = await tx.business.create({
-        data: { name: shopName, email },
-      });
-
-      await tx.businessSetting.create({
-        data: { businessId: business.id },
-      });
-
-      // Default Document Sequences
+      const business = await tx.business.create({ data: { name: shopName, email } });
+      await tx.businessSetting.create({ data: { businessId: business.id } });
       const prefixes = {
-        pos_bill: "POS-",
-        sale_invoice: "INV-",
-        quotation: "QT-",
-        sale_return: "CN-",
-        purchase_order: "PO-",
-        purchase_bill: "PB-",
-        purchase_return: "DN-",
+        pos_bill: "POS-", sale_invoice: "INV-", quotation: "QT-", sale_return: "CN-",
+        purchase_order: "PO-", goods_receipt: "GRN-", purchase_bill: "PB-", purchase_return: "DN-",
       };
-      type DocType = keyof typeof prefixes;
-      const docTypes: DocType[] = [
-        "pos_bill",
-        "sale_invoice",
-        "quotation",
-        "sale_return",
-        "purchase_order",
-        "purchase_bill",
-        "purchase_return",
-      ];
-
-      for (const dt of docTypes) {
-        await tx.documentSequence.create({
-          data: {
-            businessId: business.id,
-            docType: dt,
-            prefix: prefixes[dt] || "",
-            nextNumber: 1,
-          },
-        });
-      }
-
-      // Default Units & Category
-      const defaultUnit = await tx.unit.create({
-        data: {
-          businessId: business.id,
-          name: "Pieces",
-          symbol: "pcs",
-          allowDecimal: false,
-        },
-      });
-      await tx.category.create({
-        data: { businessId: business.id, name: "General" },
-      });
-
+      await tx.documentSequence.createMany({ data: Object.entries(prefixes).map(([docType, prefix]) => ({ businessId: business.id, docType, prefix, nextNumber: 1 })) });
+      await tx.unit.create({ data: { businessId: business.id, name: "Pieces", symbol: "pcs", allowDecimal: false } });
+      await tx.category.create({ data: { businessId: business.id, name: "General" } });
       const user = await tx.user.create({
-        data: {
-          businessId: business.id,
-          name,
-          email,
-          phone,
-          passwordHash,
-          role: "owner",
-        },
+        data: { businessId: business.id, name, email, phone: phone || null, passwordHash, role: "owner", passwordChangedAt: new Date() },
+        select: { id: true, name: true, email: true, role: true, businessId: true },
       });
-
-      return { business, user };
+      await tx.auditLog.create({ data: { businessId: business.id, userId: user.id, action: "auth.account.created", entityType: "user", entityId: user.id, newValues: { role: user.role } } });
+      return user;
     });
 
-    const tokenPayload = {
-      userId: result.user.id.toString(),
-      businessId: result.business.id.toString(),
-      role: result.user.role,
-      email: result.user.email,
-      name: result.user.name,
-    };
-    console.log(tokenPayload);
-    const token = signToken(tokenPayload);
-    console.log("token = ", token);
-
-    const response = NextResponse.json({
+    const token = await issueEmailToken(result.id, "verify_email", 24 * 60 * 60_000);
+    const mail = await sendVerificationEmail(result, token);
+    await emitSecurityEvent({ businessId: result.businessId, userId: result.id, category: "identity", action: "verification_sent", ip: clientIp(request), metadata: { delivered: mail.delivered } });
+    return NextResponse.json({
       success: true,
-      user: serializeBigInt(result.user),
-    });
-    response.cookies.set({
-      name: "apex_token",
-      value: token,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    return response;
-  } catch (error: any) {
-    console.error("Signup error:", error);
-    return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
-      { status: 500 },
-    );
+      verificationRequired: true,
+      email: result.email,
+      ...(!mail.delivered && process.env.NODE_ENV !== "production" ? { developmentVerificationUrl: verificationUrl(token) } : {}),
+    }, { status: 201 });
+  } catch (error) {
+    if (error instanceof AuthRateLimitError) {
+      const limited = retryAfterResponse(error);
+      return NextResponse.json(limited.body, { status: limited.status, headers: limited.headers });
+    }
+    console.error("Signup error:", error instanceof Error ? error.message : "Unknown signup error");
+    return NextResponse.json({ error: "Unable to create account" }, { status: 500 });
   }
 }

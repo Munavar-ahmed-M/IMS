@@ -31,21 +31,24 @@ model Business {
   isActive  Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
 
-  settings      BusinessSetting?
-  users         User[]
-  auditLogs     AuditLog[]
-  categories    Category[]
-  units         Unit[]
-  taxRates      TaxRate[]
-  products      Product[]
-  batches       ProductBatch[]
-  parties       Party[]
-  documents     Document[]
-  documentItems DocumentItem[]
-  payments      Payment[]
-  stockMovs     StockMovement[]
-  stockLevels   StockLevel[]
-  docSequences  DocumentSequence[]
+  settings       BusinessSetting?
+  users          User[]
+  auditLogs      AuditLog[]
+  posClosures    PosClosure[]
+  categories     Category[]
+  units          Unit[]
+  taxRates       TaxRate[]
+  products       Product[]
+  batches        ProductBatch[]
+  parties        Party[]
+  documents      Document[]
+  documentItems  DocumentItem[]
+  payments       Payment[]
+  expenses       Expense[]
+  stockMovs      StockMovement[]
+  stockLevels    StockLevel[]
+  docSequences   DocumentSequence[]
+  securityEvents SecurityEvent[]
 
   @@map("businesses")
 }
@@ -68,25 +71,131 @@ model BusinessSetting {
 }
 
 model User {
-  id           BigInt    @id @default(autoincrement())
-  businessId   BigInt    @map("business_id")
-  name         String
-  email        String    @unique
-  phone        String?
-  passwordHash String    @map("password_hash")
-  role         String // owner, manager, cashier, stock_keeper
-  isActive     Boolean   @default(true) @map("is_active")
-  lastLoginAt  DateTime? @map("last_login_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  id                        BigInt    @id @default(autoincrement())
+  businessId                BigInt    @map("business_id")
+  name                      String
+  email                     String    @unique
+  phone                     String?
+  passwordHash              String    @map("password_hash")
+  role                      String // owner, manager, cashier, stock_keeper
+  isActive                  Boolean   @default(true) @map("is_active")
+  lastLoginAt               DateTime? @map("last_login_at")
+  passwordChangedAt         DateTime  @default(now()) @map("password_changed_at")
+  sessionVersion            Int       @default(1) @map("session_version")
+  emailVerifiedAt           DateTime? @map("email_verified_at")
+  mfaEnabled                Boolean   @default(false) @map("mfa_enabled")
+  mfaSecretEncrypted        String?   @map("mfa_secret_encrypted")
+  mfaPendingSecretEncrypted String?   @map("mfa_pending_secret_encrypted")
+  mfaRecoveryCodes          Json?     @map("mfa_recovery_codes")
+  createdAt                 DateTime  @default(now()) @map("created_at")
 
-  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  auditLogs AuditLog[]
-  documents Document[]
-  payments  Payment[]
-  stockMovs StockMovement[]
+  business           Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  auditLogs          AuditLog[]
+  posClosures        PosClosure[]
+  documents          Document[]
+  payments           Payment[]
+  expenses           Expense[]
+  stockMovs          StockMovement[]
+  emailTokens        EmailToken[]
+  passkeys           WebAuthnCredential[]
+  webauthnChallenges WebAuthnChallenge[]
+  authGrants         AuthGrant[]
+  securityEvents     SecurityEvent[]
 
   @@index([businessId], map: "idx_users_business")
   @@map("users")
+}
+
+model EmailToken {
+  id        String    @id @db.VarChar(64)
+  userId    BigInt    @map("user_id")
+  type      String    @db.VarChar(32)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type], map: "idx_email_tokens_user_type")
+  @@index([expiresAt], map: "idx_email_tokens_expires")
+  @@map("email_tokens")
+}
+
+model WebAuthnCredential {
+  id         String    @id
+  userId     BigInt    @map("user_id")
+  publicKey  Bytes     @map("public_key")
+  counter    BigInt    @default(0)
+  transports String[]
+  deviceType String    @map("device_type")
+  backedUp   Boolean   @default(false) @map("backed_up")
+  name       String    @default("Passkey")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastUsedAt DateTime? @map("last_used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_webauthn_credentials_user")
+  @@map("webauthn_credentials")
+}
+
+model WebAuthnChallenge {
+  id        String   @id @default(uuid())
+  userId    BigInt?  @map("user_id")
+  type      String   @db.VarChar(32)
+  challenge String
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt], map: "idx_webauthn_challenges_expires")
+  @@map("webauthn_challenges")
+}
+
+model AuthGrant {
+  id        String   @id @db.VarChar(64)
+  userId    BigInt   @map("user_id")
+  purpose   String   @db.VarChar(32)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt], map: "idx_auth_grants_expires")
+  @@map("auth_grants")
+}
+
+model SecurityEvent {
+  id          BigInt    @id @default(autoincrement())
+  businessId  BigInt?   @map("business_id")
+  userId      BigInt?   @map("user_id")
+  severity    String    @db.VarChar(16)
+  category    String    @db.VarChar(32)
+  action      String
+  ipHash      String?   @map("ip_hash") @db.VarChar(64)
+  metadata    Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  deliveredAt DateTime? @map("delivered_at")
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt], map: "idx_security_events_business_date")
+  @@index([severity, createdAt], map: "idx_security_events_severity_date")
+  @@map("security_events")
+}
+
+model AuthRateLimit {
+  id              String    @id @db.VarChar(64)
+  scope           String    @db.VarChar(32)
+  attempts        Int       @default(0)
+  windowStartedAt DateTime  @map("window_started_at")
+  blockedUntil    DateTime? @map("blocked_until")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([scope, updatedAt], map: "idx_auth_rate_limits_scope")
+  @@map("auth_rate_limits")
 }
 
 model AuditLog {
@@ -105,6 +214,29 @@ model AuditLog {
 
   @@index([businessId, entityType, entityId], map: "idx_audit_entity")
   @@map("audit_logs")
+}
+
+model PosClosure {
+  id               BigInt   @id @default(autoincrement())
+  businessId       BigInt   @map("business_id")
+  closureDate      DateTime @map("closure_date") @db.Date
+  totalSales       Decimal  @map("total_sales") @db.Decimal(12, 2)
+  totalReturns     Decimal  @default(0) @map("total_returns") @db.Decimal(12, 2)
+  netSales         Decimal  @map("net_sales") @db.Decimal(12, 2)
+  expectedCash     Decimal  @map("expected_cash") @db.Decimal(12, 2)
+  countedCash      Decimal  @map("counted_cash") @db.Decimal(12, 2)
+  variance         Decimal  @db.Decimal(12, 2)
+  transactionCount Int      @map("transaction_count")
+  notes            String?
+  closedBy         BigInt   @map("closed_by")
+  closedAt         DateTime @default(now()) @map("closed_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  closer   User     @relation(fields: [closedBy], references: [id])
+
+  @@unique([businessId, closureDate])
+  @@index([businessId, closureDate], map: "idx_pos_closures_date")
+  @@map("pos_closures")
 }
 
 model Category {
@@ -294,6 +426,8 @@ model DocumentItem {
   itemName       String   @map("item_name")
   hsnCode        String?  @map("hsn_code")
   qty            Decimal  @db.Decimal(12, 3)
+  receivedQty    Decimal  @default(0) @map("received_qty") @db.Decimal(12, 3)
+  returnedQty    Decimal  @default(0) @map("returned_qty") @db.Decimal(12, 3)
   unitSymbol     String?  @map("unit_symbol")
   unitPrice      Decimal  @map("unit_price") @db.Decimal(12, 2)
   discountPct    Decimal  @default(0) @map("discount_pct") @db.Decimal(5, 2)
@@ -336,6 +470,28 @@ model Payment {
   @@index([businessId, partyId], map: "idx_payments_party")
   @@index([documentId], map: "idx_payments_document")
   @@map("payments")
+}
+
+model Expense {
+  id          BigInt   @id @default(autoincrement())
+  businessId  BigInt   @map("business_id")
+  category    String
+  description String
+  amount      Decimal  @db.Decimal(12, 2)
+  paymentMode String   @map("payment_mode")
+  referenceNo String?  @map("reference_no")
+  vendorName  String?  @map("vendor_name")
+  incurredAt  DateTime @map("incurred_at") @db.Date
+  notes       String?
+  createdBy   BigInt?  @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  creator  User?    @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([businessId, incurredAt], map: "idx_expenses_date")
+  @@index([businessId, category], map: "idx_expenses_category")
+  @@map("expenses")
 }
 
 model StockMovement {

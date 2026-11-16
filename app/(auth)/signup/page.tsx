@@ -30,10 +30,13 @@ export default function SignupPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Signup failed");
 
-      router.push("/dashboard");
-      router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+      if (data.developmentVerificationUrl) {
+        router.replace(data.developmentVerificationUrl);
+      } else {
+        router.replace(`/verify-email?email=${encodeURIComponent(formData.email.trim().toLowerCase())}`);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Signup failed");
     } finally {
       setLoading(false);
     }
@@ -110,6 +113,11 @@ export default function SignupPage() {
             <input
               type="password"
               required
+              minLength={12}
+              maxLength={72}
+              pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,72}"
+              title="Use 12–72 characters with uppercase, lowercase, number, and special character"
+              autoComplete="new-password"
               value={formData.password}
               onChange={(e) =>
                 setFormData({ ...formData, password: e.target.value })
@@ -117,6 +125,7 @@ export default function SignupPage() {
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
               placeholder="••••••••"
             />
+            <p className="mt-1 text-xs text-slate-500">12+ characters with uppercase, lowercase, number, and symbol.</p>
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
@@ -137,7 +146,7 @@ export default function SignupPage() {
             disabled={loading}
             className="w-full py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-medium text-sm transition shadow-lg shadow-orange-500/20 disabled:opacity-50"
           >
-            {loading ? "Creating Shop..." : "Create Shop & Start"}
+            {loading ? "Creating Shop..." : "Create Shop"}
           </button>
         </form>
 

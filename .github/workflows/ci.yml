@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify application
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ims_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ims_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ims_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ims_test
+      TRANSACTION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ims_test
+      AUTH_SECRET: ci-only-secret-with-more-than-thirty-two-characters
+      AUTH_TRUST_HOST: "true"
+      APP_URL: http://localhost:3000
+      WEBAUTHN_ORIGIN: http://localhost:3000
+      WEBAUTHN_RP_ID: localhost
+      WEBAUTHN_RP_NAME: Apex Inventory CI
+      MFA_ENCRYPTION_KEY: ci-only-mfa-key-with-more-than-thirty-two-characters
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations to disposable database
+        run: npx prisma migrate deploy
+
+      - name: Type-check
+        run: npx tsc --noEmit --incremental false
+
+      - name: Lint
+        run: npm run lint:ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Run live security checks
+        shell: bash
+        run: |
+          npm start > /tmp/ims-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3000/login > /dev/null; then
+              npm run security:check
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/ims-server.log
+          exit 1

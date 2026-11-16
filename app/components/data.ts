@@ -5,13 +5,19 @@ import {
   Box,
   Layers,
   LayoutDashboard,
+  Landmark,
   Package,
   Settings,
   ShoppingCart,
   Warehouse,
 } from "lucide-react";
 
-export type NavItem = { name: string; icon: LucideIcon; href: string };
+export type NavItem = {
+  name: string;
+  icon: LucideIcon;
+  href: string;
+  roles: string[];
+};
 export type Movement = {
   id: string;
   item: string;
@@ -31,15 +37,67 @@ export type LowStockItem = {
 };
 
 export const navItems: NavItem[] = [
-  { name: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-  { name: "Product Catalog & SKUs", icon: Package, href: "/products" },
-  { name: "Parties", icon: Package, href: "/parties" },
-  { name: "PoS", icon: Package, href: "/pos" },
-  { name: "Stock Operations", icon: Layers, href: "/stock" },
-  { name: "Purchase Orders", icon: ShoppingCart, href: "/purchase-orders" },
-  { name: "Warehouses & Bins", icon: Warehouse, href: "/warehouses" },
-  { name: "Analytics & Forecasting", icon: BarChart3, href: "/analytics" },
-  { name: "System Settings", icon: Settings, href: "/settings" },
+  {
+    name: "Dashboard",
+    icon: LayoutDashboard,
+    href: "/dashboard",
+    roles: ["owner", "manager"],
+  },
+  {
+    name: "Product Catalog & SKUs",
+    icon: Package,
+    href: "/products",
+    roles: ["owner", "manager", "stock_keeper"],
+  },
+  {
+    name: "Parties",
+    icon: Package,
+    href: "/parties",
+    roles: ["owner", "manager", "cashier"],
+  },
+  {
+    name: "PoS",
+    icon: Layers,
+    href: "/pos",
+    roles: ["owner", "manager", "cashier"],
+  },
+  {
+    name: "Sales",
+    icon: Package,
+    href: "/sales",
+    roles: ["owner", "manager", "cashier"],
+  },
+  // { name: "Stock Operations", icon: Layers, href: "/stock" },
+  {
+    name: "Purchase Orders",
+    icon: ShoppingCart,
+    href: "/purchase-orders",
+    roles: ["owner", "manager", "stock_keeper"],
+  },
+  {
+    name: "Finance & Ledgers",
+    icon: Landmark,
+    href: "/finance",
+    roles: ["owner", "manager"],
+  },
+  {
+    name: "Warehouses & Bins",
+    icon: Warehouse,
+    href: "/warehouses",
+    roles: ["owner", "manager", "stock_keeper"],
+  },
+  {
+    name: "Analytics & Forecasting",
+    icon: BarChart3,
+    href: "/analytics",
+    roles: ["owner", "manager"],
+  },
+  {
+    name: "System Settings",
+    icon: Settings,
+    href: "/settings",
+    roles: ["owner"],
+  },
 ];
 
 export const stats = [

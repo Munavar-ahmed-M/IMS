@@ -16,8 +16,11 @@ export const themeSlice = createSlice({
     toggleTheme: (state) => {
       state.isDark = !state.isDark;
     },
+    setTheme: (state, action: { payload: boolean }) => {
+      state.isDark = action.payload;
+    },
   },
 });
 
-export const { toggleTheme } = themeSlice.actions;
+export const { setTheme, toggleTheme } = themeSlice.actions;
 export default themeSlice.reducer;

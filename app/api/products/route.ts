@@ -1,25 +1,17 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, serializeBigInt } from "@/app/lib/auth";
+import { serializeBigInt } from "@/app/lib/auth";
 import { prisma } from "@/app/lib/prisma";
-
-// Helper to extract verified tenant business ID
-async function getAuthBusiness() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("apex_token")?.value;
-  if (!token) return null;
-  return verifyToken(token);
-}
+import { getAuth, requireAuth } from "@/app/lib/pos-auth";
 
 // GET: List all products with current stock level, category, and unit
 export async function GET() {
   try {
-    const auth = await getAuthBusiness();
+    const auth = await getAuth();
     if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const businessId = BigInt(auth.businessId);
+    const businessId = auth.businessId;
 
     const products = await prisma.product.findMany({
       where: { businessId, isActive: true },
@@ -48,10 +40,10 @@ export async function GET() {
       success: true,
       products: serializeBigInt(data),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Fetch products error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      { error: error instanceof Error ? error.message : "Internal Server Error" },
       { status: 500 },
     );
   }
@@ -60,13 +52,9 @@ export async function GET() {
 // POST: Create a new product and optionally log opening stock ledger movement
 export async function POST(req: Request) {
   try {
-    const auth = await getAuthBusiness();
-    if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const businessId = BigInt(auth.businessId);
-    const userId = BigInt(auth.userId);
+    const auth = await requireAuth(["owner", "manager", "stock_keeper"]);
+    const businessId = auth.businessId;
+    const userId = auth.userId;
     const body = await req.json();
 
     const {
@@ -112,7 +100,7 @@ export async function POST(req: Request) {
         },
       });
 
-      let initialQty = Number(openingQty || 0);
+      const initialQty = Number(openingQty || 0);
 
       // If trackStock is true and openingQty is provided, write to stock_movements ledger
       if (product.trackStock && initialQty !== 0) {
@@ -145,6 +133,24 @@ export async function POST(req: Request) {
           .catch(() => {});
       }
 
+      await tx.auditLog.create({
+        data: {
+          businessId,
+          userId,
+          action: "catalog.product.created",
+          entityType: "product",
+          entityId: product.id,
+          newValues: {
+            name: product.name,
+            sku: product.sku,
+            costPrice: Number(product.costPrice),
+            salePrice: Number(product.salePrice),
+            openingQty: initialQty,
+            reorderLevel: Number(product.reorderLevel),
+          },
+        },
+      });
+
       return product;
     });
 
@@ -152,10 +158,10 @@ export async function POST(req: Request) {
       success: true,
       product: serializeBigInt(result),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Create product error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal Server Error" },
+      { error: error instanceof Error ? error.message : "Internal Server Error" },
       { status: 500 },
     );
   }

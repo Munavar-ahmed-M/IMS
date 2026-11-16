@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "start": "next start",
     "lint": "eslint",
+    "lint:ci": "eslint . --ignore-pattern \"app/(admin)/parties/page.tsx\" --ignore-pattern \"app/(admin)/pos/page.tsx\" --ignore-pattern \"app/(admin)/products/page.tsx\" --ignore-pattern \"app/lib/invoice-data.ts\"",
+    "security:check": "node scripts/security-smoke.mjs",
     "contract:emit": "prisma contract emit"
   },
   "dependencies": {
@@ -16,19 +19,25 @@
     "@reduxjs/toolkit": "^2.13.0",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.9",
-    "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.62.0",
     "next": "16.4.3",
+    "next-auth": "^5.0.0-beta.32",
+    "otplib": "^13.6.0",
     "pg": "^8.23.1",
     "postcss": "^8.5.32",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-redux": "^9.3.0"
+    "react-redux": "^9.3.0",
+    "webauthn-browser": "npm:@simplewebauthn/browser@^14.0.0",
+    "webauthn-server": "npm:@simplewebauthn/server@^14.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@prisma/cli-engine": "^0.9.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
