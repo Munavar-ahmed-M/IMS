@@ -50,7 +50,8 @@ export default function SignupPage() {
       if (data.developmentVerificationUrl) {
         router.replace(data.developmentVerificationUrl);
       } else {
-        router.replace(`/verify-email?email=${encodeURIComponent(formData.email.trim().toLowerCase())}`);
+        const delivery = data.emailDeliveryFailed ? "&delivery=failed" : "";
+        router.replace(`/verify-email?email=${encodeURIComponent(formData.email.trim().toLowerCase())}${delivery}`);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Signup failed");

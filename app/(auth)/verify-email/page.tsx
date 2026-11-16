@@ -8,8 +8,9 @@ function VerifyEmailContent() {
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get("token");
+  const deliveryFailed = params.get("delivery") === "failed";
   const [email, setEmail] = useState(params.get("email") || "");
-  const [status, setStatus] = useState(token ? "Verifying your email..." : "Check your inbox for a verification link.");
+  const [status, setStatus] = useState(token ? "Verifying your email..." : deliveryFailed ? "Your account was created, but the verification email could not be delivered. Correct the email settings, then resend." : "Check your inbox for a verification link.");
   const [loading, setLoading] = useState(Boolean(token));
 
   useEffect(() => {
@@ -26,12 +27,20 @@ function VerifyEmailContent() {
   }, [token]);
 
   async function resend(event: React.FormEvent) {
-    event.preventDefault(); setLoading(true);
-    const response = await fetch("/api/auth/email/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-    const data = await response.json();
-    setStatus(data.error || data.message || "Verification link requested.");
-    if (data.developmentVerificationUrl) router.replace(data.developmentVerificationUrl);
-    setLoading(false);
+    event.preventDefault();
+    setLoading(true);
+    setStatus("Requesting a new verification email...");
+    try {
+      const response = await fetch("/api/auth/email/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to resend verification right now.");
+      setStatus(data.message || "Verification link requested. Check your inbox and spam folder.");
+      if (data.developmentVerificationUrl) router.replace(data.developmentVerificationUrl);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Unable to resend verification right now.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 p-8">

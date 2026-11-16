@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/app/lib/prisma";
 import { AuthRateLimitError, clientIp, consumeActionLimit, retryAfterResponse } from "@/app/lib/auth-security";
 import { issueEmailToken } from "@/app/lib/auth-tokens";
-import { sendVerificationEmail, verificationUrl } from "@/app/lib/email";
+import { mailFailureMessage, sendVerificationEmail, verificationUrl } from "@/app/lib/email";
 import { emitSecurityEvent } from "@/app/lib/security-events";
 
 export async function POST(request: Request) {
@@ -19,6 +19,9 @@ export async function POST(request: Request) {
       const mail = await sendVerificationEmail(user, token);
       if (!mail.delivered && process.env.NODE_ENV !== "production") developmentVerificationUrl = verificationUrl(token);
       await emitSecurityEvent({ businessId: user.businessId, userId: user.id, category: "identity", action: "verification_resent", ip, metadata: { delivered: mail.delivered } });
+      if (!mail.delivered && process.env.NODE_ENV === "production") {
+        return NextResponse.json({ error: mailFailureMessage(mail), code: "email_delivery_failed" }, { status: 502 });
+      }
     }
     return NextResponse.json({ message: "If the account needs verification, a new link has been sent.", ...(developmentVerificationUrl ? { developmentVerificationUrl } : {}) });
   } catch (error) {

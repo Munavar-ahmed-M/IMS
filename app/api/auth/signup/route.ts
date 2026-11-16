@@ -5,7 +5,7 @@ import { prisma } from "@/app/lib/prisma";
 import { AuthRateLimitError, clientIp, consumeSignupLimit, retryAfterResponse } from "@/app/lib/auth-security";
 import { passwordSchema } from "@/app/lib/password-policy";
 import { issueEmailToken } from "@/app/lib/auth-tokens";
-import { sendVerificationEmail, verificationUrl } from "@/app/lib/email";
+import { mailFailureMessage, sendVerificationEmail, verificationUrl } from "@/app/lib/email";
 import { emitSecurityEvent } from "@/app/lib/security-events";
 
 const signupSchema = z.object({
@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       success: true,
       verificationRequired: true,
       email: result.email,
+      ...(!mail.delivered ? { emailDeliveryFailed: true, deliveryMessage: mailFailureMessage(mail) } : {}),
       ...(!mail.delivered && process.env.NODE_ENV !== "production" ? { developmentVerificationUrl: verificationUrl(token) } : {}),
     }, { status: 201 });
   } catch (error) {
