@@ -26,20 +26,23 @@ export default function LoginPage() {
       if (result?.error) {
         if (result.code === "mfa_required") {
           setNeedsMfa(true);
-          throw new Error("Enter the code from your authenticator app or a recovery code.");
+          setError("Enter the code from your authenticator app or a recovery code.");
+          return;
         }
         if (result.code === "email_unverified") {
           setUnverified(true);
-          throw new Error("Verify your email before signing in.");
+          setError("Verify your email before signing in.");
+          return;
         }
-        throw new Error(result.code === "rate_limited" ? "Too many attempts. Please wait before trying again." : "Invalid email, password, or authentication code");
+        setError(result.code === "rate_limited" ? "Too many attempts. Please wait before trying again." : "Email or password is incorrect. New here? Create an account first.");
+        return;
       }
       const requested = new URLSearchParams(window.location.search).get("callbackUrl");
       const destination = requested?.startsWith("/") && !requested.startsWith("//") ? requested : "/dashboard";
       router.replace(destination);
       router.refresh();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Login failed");
+    } catch {
+      setError("We couldn't sign you in right now. Please wait a moment and try again.");
     } finally {
       setLoading(false);
     }

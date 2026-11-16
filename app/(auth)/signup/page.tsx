@@ -4,6 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+function passwordError(password: string) {
+  if (password.length < 12) return "Password must be at least 12 characters.";
+  if (password.length > 72) return "Password must be no more than 72 characters.";
+  if (!/[a-z]/.test(password)) return "Password needs a lowercase letter.";
+  if (!/[A-Z]/.test(password)) return "Password needs an uppercase letter.";
+  if (!/[0-9]/.test(password)) return "Password needs a number.";
+  if (!/[^A-Za-z0-9]/.test(password)) return "Password needs a symbol.";
+  return "";
+}
+
 export default function SignupPage() {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -14,6 +24,7 @@ export default function SignupPage() {
     phone: "",
   });
   const [error, setError] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleSignup(e: React.FormEvent) {
@@ -22,13 +33,16 @@ export default function SignupPage() {
     setError("");
 
     try {
+      const invalidPassword = passwordError(formData.password);
+      if (invalidPassword) throw new Error(invalidPassword);
+      if (formData.password !== confirmPassword) throw new Error("Passwords do not match.");
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Signup failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "We couldn't create your account right now. Please try again.");
 
       if (data.developmentVerificationUrl) {
         router.replace(data.developmentVerificationUrl);
@@ -66,8 +80,10 @@ export default function SignupPage() {
               Shop / Business Name
             </label>
             <input
+              name="organization"
               type="text"
               required
+              autoComplete="organization"
               value={formData.shopName}
               onChange={(e) =>
                 setFormData({ ...formData, shopName: e.target.value })
@@ -81,8 +97,10 @@ export default function SignupPage() {
               Your Name (Owner)
             </label>
             <input
+              name="name"
               type="text"
               required
+              autoComplete="name"
               value={formData.name}
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
@@ -96,8 +114,11 @@ export default function SignupPage() {
               Email
             </label>
             <input
+              name="email"
               type="email"
               required
+              autoComplete="email"
+              autoCapitalize="none"
               value={formData.email}
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
@@ -111,13 +132,13 @@ export default function SignupPage() {
               Password
             </label>
             <input
+              name="password"
               type="password"
               required
               minLength={12}
               maxLength={72}
-              pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{12,72}"
-              title="Use 12–72 characters with uppercase, lowercase, number, and special character"
               autoComplete="new-password"
+              aria-describedby="password-help"
               value={formData.password}
               onChange={(e) =>
                 setFormData({ ...formData, password: e.target.value })
@@ -125,14 +146,33 @@ export default function SignupPage() {
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
               placeholder="••••••••"
             />
-            <p className="mt-1 text-xs text-slate-500">12+ characters with uppercase, lowercase, number, and symbol.</p>
+            <p id="password-help" className="mt-1 text-xs text-slate-500">12–72 characters with uppercase, lowercase, number, and symbol. Password-manager suggestions are supported.</p>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
+              Confirm Password
+            </label>
+            <input
+              name="confirm-password"
+              type="password"
+              required
+              minLength={12}
+              maxLength={72}
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm focus:outline-none focus:border-orange-500"
+              placeholder="Enter the same password again"
+            />
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">
               Phone (Optional)
             </label>
             <input
-              type="text"
+              name="tel"
+              type="tel"
+              autoComplete="tel"
               value={formData.phone}
               onChange={(e) =>
                 setFormData({ ...formData, phone: e.target.value })

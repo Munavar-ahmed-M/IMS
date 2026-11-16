@@ -18,12 +18,12 @@ const signupSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    await consumeSignupLimit(clientIp(request));
     const parsed = signupSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid signup details" }, { status: 400 });
     const { shopName, name, email, password, phone } = parsed.data;
+    await consumeSignupLimit(clientIp(request));
     const existingUser = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
-    if (existingUser) return NextResponse.json({ error: "Unable to create this account" }, { status: 409 });
+    if (existingUser) return NextResponse.json({ error: "An account already exists for this email. Sign in or verify your email." }, { status: 409 });
 
     const passwordHash = await bcrypt.hash(password, 12);
     const result = await prisma.$transaction(async (tx) => {
