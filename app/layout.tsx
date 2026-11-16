@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Inventory, sales, purchasing, and financial operations management.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
