@@ -9,6 +9,9 @@ function run(command, args) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+console.log("Generating Prisma client for this clean deployment...");
+run("npx", ["prisma", "generate"]);
+
 if (process.env.RUN_DATABASE_MIGRATIONS === "true") {
   console.log("Applying approved production database migrations...");
   run("npx", ["prisma", "migrate", "deploy"]);

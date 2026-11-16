@@ -89,9 +89,10 @@ After Vercel assigns the permanent project URL or custom domain, update `APP_URL
 Choose **Deploy** in Vercel. The build performs these operations in order:
 
 1. install dependencies;
-2. apply committed Prisma migrations when production migration is enabled;
-3. run the Next.js production build;
-4. publish only after the build succeeds.
+2. generate the Prisma client in Vercel's clean checkout;
+3. apply committed Prisma migrations when production migration is enabled;
+4. run the Next.js production build;
+5. publish only after the build succeeds.
 
 Visit these pages after deployment:
 
